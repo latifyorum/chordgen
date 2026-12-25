@@ -6,6 +6,7 @@ import json
 import os
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from musiccore.studio import serve_asset
 
 from musiccore.chords import parse_chords
 from musiccore.pitch import Key
@@ -109,6 +110,8 @@ class Handler(BaseHTTPRequestHandler):
         self._send(code, json.dumps(data).encode("utf-8"), "application/json")
 
     def do_GET(self):
+        if serve_asset(self):
+            return
         if self.path == "/api/meta":
             self._json(200, api_meta())
         elif self.path in ("/", "/index.html", "/workspace", "/workspace/"):

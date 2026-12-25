@@ -3,57 +3,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Musiccore</title>
-<style>
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    height: 100vh;
-    height: 100dvh;
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    background: #16151b;
-    color: #f3edf8;
-    font: 15px system-ui, sans-serif;
-  }
-  header {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: .6rem 1.4rem;
-    padding: .65rem clamp(.7rem, 3vw, 1.5rem);
-    border-bottom: 1px solid #42394d;
-  }
-  h1 { margin: 0; font-size: 1.12rem; }
-  nav { display: flex; flex-wrap: wrap; gap: .35rem; }
-  button {
-    min-height: 2.5rem;
-    padding: .45rem .8rem;
-    font: inherit;
-    color: inherit;
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: .4rem;
-    cursor: pointer;
-  }
-  button:hover { background: #2b2435; }
-  button[aria-pressed="true"] {
-    color: #ffe1a8;
-    background: #342b3c;
-    border-color: #695574;
-  }
-  button:focus-visible { outline: 2px solid #ffd187; outline-offset: 2px; }
-  #status { margin: 0; color: #ffd187; }
-  #status:empty { display: none; }
-  iframe { display: block; width: 100%; height: 100%; border: 0; }
-  iframe[hidden] { display: none; }
-</style>
-<body>
+<link rel="stylesheet" href="/studio.css">
+<script src="/studio.js"></script>
+<body class="shell">
   <header>
-    <h1>Musiccore</h1>
-    <nav aria-label="Uygulamalar">
-      <button type="button" data-tool="chordgen" aria-controls="chordgen" aria-pressed="true">ChordGen</button>
-      <button type="button" data-tool="riffgen" aria-controls="riffgen" aria-pressed="false" disabled>RiffGen</button>
-      <button type="button" data-tool="bassgen" aria-controls="bassgen" aria-pressed="false" disabled>BassGen</button>
+    <h1 class="brand" data-icon="logo">Musiccore</h1>
+    <nav class="nav" aria-label="Uygulamalar">
+      <button type="button" data-icon="chordgen" data-tool="chordgen" aria-controls="chordgen" aria-pressed="true">ChordGen</button>
+      <button type="button" data-icon="riffgen" data-tool="riffgen" aria-controls="riffgen" aria-pressed="false" disabled>RiffGen</button>
+      <button type="button" data-icon="bassgen" data-tool="bassgen" aria-controls="bassgen" aria-pressed="false" disabled>BassGen</button>
     </nav>
     <p id="status" role="status"></p>
   </header>
@@ -117,6 +75,15 @@
       await ready;
       if (Object.hasOwn(targets, data.tool)) openTool(data.tool, data);
     });
+  </script>
+  <script type="text/javascript">
+    function syncLanguage(frame) {
+      if (!frame.hasAttribute("src")) return;
+      const origin = new URL(frame.src).origin;
+      frame.contentWindow.postMessage({type:"musiccore:language", lang:document.documentElement.lang},origin);
+    }
+    for (const frame of Object.values(frames)) frame.addEventListener("load",()=>syncLanguage(frame));
+    Studio.init({change:()=>Object.values(frames).forEach(syncLanguage)});
   </script>
 </body>
 </html>
