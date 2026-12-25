@@ -166,6 +166,16 @@ $("#compare").onclick=()=>{
   $("#compare").setAttribute("aria-pressed",all);
 };
 Studio.init({
+  help:{
+    bpm:["Önizleme ve MIDI temposunu belirler.","Sets the tempo for playback and MIDI export."],
+    key:["Akor dizisinin merkez notasını belirler.","Sets the tonal center of the chord progression."],
+    preset:["Dizinin modunu, armonik karakterini ve ölçü yapısını belirler.","Sets the mode, harmonic character, and bar structure."],
+    n:["Üretilecek yeni akor dizilerinin sayısını belirler.","Sets how many new progressions to generate."],
+    seed:["Aynı ayarlar ve seed ile aynı dizileri yeniden üretir.","Recreates the same progressions with the same settings and seed."],
+    voicing:["Akor notalarının oktavlarını ve geçişlerde nasıl yer değiştirdiğini belirler.","Controls chord note placement and voice leading."],
+    rhythm:["Akorların uzatılmasını, tekrarlanmasını veya arpej olarak çalınmasını belirler.","Controls whether chords are held, repeated, or arpeggiated."],
+    sort:["Dizileri üretim sırasına veya armonik gerilime göre sıralar.","Orders progressions by generation order or harmonic tension."]
+  },
   step:delta=>{
     select(selected+delta);
     $(".selected")?.scrollIntoView({block:"nearest"});
