@@ -23,6 +23,8 @@ Web UI: `chordgen-web` (or `python -m chordgen.web`) opens http://127.0.0.1:8767
 progression in the browser, pin the ones you like (they stay when you generate again or roll a new seed), lock single chords
 (click a chord, then Generate keeps it at that bar), copy the text or download the MIDI. It only listens on localhost.
 
+![ChordGen web UI](docs/screenshots/chordgen.png)
+
 Options: `--key` (tonic only, e.g. `A`, `F#`, `Bb`; major/minor comes from the preset), `--preset` (name or path to a `.json`),
 `--n` (default 8), `--seed` (default 42, same seed = same result), `--bpm` (default 140), `--voicing` (`smooth` or `root`, default `smooth`), `--lock BAR=ROMAN` (repeatable), `--sort calm|tense`, `--rhythm`, `--out` (default `out`), `--list-presets`.
 
