@@ -8,3 +8,6 @@ venv/
 out/
 *.mid
 !examples/*.mid
+
+*.pyc
+.pytest_cache/
