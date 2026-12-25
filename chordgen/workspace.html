@@ -17,8 +17,8 @@
   </header>
   <main>
     <iframe id="chordgen" title="ChordGen" src="/index.html#workspace"></iframe>
-    <iframe id="riffgen" title="RiffGen" hidden></iframe>
-    <iframe id="bassgen" title="BassGen" hidden></iframe>
+    <iframe id="riffgen" title="RiffGen" allow="autoplay" hidden></iframe>
+    <iframe id="bassgen" title="BassGen" allow="autoplay" hidden></iframe>
   </main>
   <script>
     const buttons = [...document.querySelectorAll("[data-tool]")];
@@ -77,12 +77,71 @@
     });
   </script>
   <script type="text/javascript">
+    const sendTo = (frame,data) => {
+      if (!frame.hasAttribute("src")) return;
+      frame.contentWindow.postMessage(data,new URL(frame.src).origin);
+    };
+    let mix, serial=0, mixEnabled=false;
+    function endMix(message="") {
+      if (mix) {
+        clearTimeout(mix.timer);
+        for (const frame of Object.values(frames)) sendTo(frame,{type:"musiccore:mix-stop",id:mix.id});
+        mix=null;
+      }
+      status.textContent=message;
+      for (const frame of Object.values(frames)) sendTo(frame,{type:"musiccore:mix-status",message});
+    }
+    function playMix() {
+      if (mix) return endMix();
+      if (Object.values(frames).some(frame=>!frame.hasAttribute("src"))) {
+        return endMix(Studio.tr("Üç modülde de bir varyasyon üretip seçin.",
+          "Generate and select a variation in all three modules."));
+      }
+      endMix();
+      mix={id:++serial,waiting:new Map()};
+      for (const frame of Object.values(frames)) sendTo(frame,{type:"musiccore:mix-prepare",id:mix.id});
+      mix.timer=setTimeout(() => endMix(Studio.tr(
+        "Üç modülde de bir varyasyon üretip seçin.","Generate and select a variation in all three modules.")), 8000);
+    }
+    addEventListener("keydown",event=>Studio.space(event,()=>{
+      if (mixEnabled) playMix();
+      else {
+        const active=Object.values(frames).find(frame=>!frame.hidden);
+        if(active)sendTo(active,{type:"musiccore:preview"});
+      }
+    }));
+    addEventListener("message",event=>{
+      const data=event.data;
+      const frame=Object.values(frames).find(frame=>frame.hasAttribute("src")&&
+        event.source===frame.contentWindow&&event.origin===new URL(frame.src).origin);
+      if (!frame) return;
+      if (data?.type==="musiccore:mix-option") {
+        mixEnabled=data.checked===true;
+        if (!mixEnabled&&mix) endMix();
+        for (const panel of Object.values(frames)) sendTo(panel,{type:"musiccore:mix-option",checked:mixEnabled});
+      }
+      if (data?.type==="musiccore:mix-toggle" && mixEnabled) playMix();
+      if (!mix || data?.id!==mix.id) return;
+      if (data.type==="musiccore:mix-unavailable") {
+        return endMix(Studio.tr("Üç modülde de çalınabilir bir varyasyon seçin.",
+          "Select a playable variation in all three modules."));
+      }
+      if (data.type!=="musiccore:mix-ready" || mix.started || !Number.isFinite(data.duration)) return;
+      mix.waiting.set(frame,data.duration);
+      if (mix.waiting.size!==Object.keys(frames).length) return;
+      clearTimeout(mix.timer);
+      mix.started=true;
+      const delay=200;
+      const at=performance.timeOrigin+performance.now()+delay;
+      for (const frame of mix.waiting.keys()) sendTo(frame,{type:"musiccore:mix-start",id:mix.id,at});
+      mix.timer=setTimeout(endMix,delay+Math.max(...mix.waiting.values())*1000+350);
+    });
     function syncLanguage(frame) {
       if (!frame.hasAttribute("src")) return;
       const origin = new URL(frame.src).origin;
       frame.contentWindow.postMessage({type:"musiccore:language", lang:document.documentElement.lang},origin);
     }
-    for (const frame of Object.values(frames)) frame.addEventListener("load",()=>syncLanguage(frame));
+    for (const frame of Object.values(frames)) frame.addEventListener("load",()=>{syncLanguage(frame);sendTo(frame,{type:"musiccore:mix-option",checked:mixEnabled})});
     Studio.init({change:()=>Object.values(frames).forEach(syncLanguage)});
   </script>
 </body>

@@ -181,6 +181,11 @@ Studio.init({
     $(".selected")?.scrollIntoView({block:"nearest"});
   },
   play:()=>$(".selected .preview")?.click(),
+  stop,
+  together:sync=>{
+    const card=$(".selected");
+    return card && play(cands[selected],card.querySelector(".grid"),card.querySelector(".preview"),sync);
+  },
   download:()=>midi(cands[selected],selected),
   stars:{name:"chordgen",items:()=>cands,rows:"#list .card",midi:midiFile,error:say},
   change:()=>{
@@ -227,7 +232,7 @@ async function midi(c,i){
 let pianoRequest = 0;
 function stop(){pianoRequest++;if(!pl)return;pl.timers.forEach(clearTimeout);pl.nodes.forEach(o=>{try{o.stop()}catch(_){}});
  pl.chips.forEach(k=>k.classList.remove("on"));pl.btn.textContent=tr("▶ Dinle","▶ Play");pl.master.disconnect();pl=null;Studio.playing()}
-async function play(c,chipsEl,btn){
+async function play(c,chipsEl,btn,sync){
  stop();ctx=ctx||new AudioContext();
  const request = pianoRequest;
  const pitches = c.chords.flatMap(ch => [ch.bass_note, ...ch.hits.flatMap(hit => hit[2])]);
@@ -236,16 +241,21 @@ async function play(c,chipsEl,btn){
  catch (_) { if (request === pianoRequest) say(Samples.error(tr(true, false))); return; }
  if (request !== pianoRequest) return;
  say("");
- const beat=60/(+$("#bpm").value||140),master=ctx.createGain();master.gain.value=.22;master.connect(ctx.destination);
- Studio.playing(c.chords.reduce((t,x)=>t+x.bars*4*beat,0));
+ const beat=60/(+$("#bpm").value||140);
+ const duration=c.chords.reduce((t,x)=>t+x.bars*4*beat,0);
+ const start=sync ? await sync(ctx,duration) : ctx.currentTime+.05;
+ if(start===null||request!==pianoRequest)return;
+ const master=ctx.createGain();master.gain.value=.22;master.connect(ctx.destination);
+ Studio.playing(duration);
  const st=pl={c,btn,master,timers:[],nodes:[],chips:[...chipsEl.querySelectorAll(".chip")]};btn.textContent=tr("■ Durdur","■ Stop");
- const run=()=>{let t=ctx.currentTime+.05,ms=0;
+ const run=(t)=>{let ms=Math.max(0,(t-ctx.currentTime)*1000);
   c.chords.forEach((x,k)=>{const dur=x.bars*4*beat;
    x.hits.forEach(h=>h[2].forEach(m=>st.nodes.push(tone(master,m,t+h[0]*beat,h[1]*beat,.35*h[3]/90,h[3]))));
    st.nodes.push(tone(master,x.bass_note,t,dur,.55));
    st.timers.push(setTimeout(()=>st.chips.forEach((q,z)=>q.classList.toggle("on",z===k)),ms));t+=dur;ms+=dur*1e3});
-  st.timers.push(setTimeout(()=>{st.chips.forEach(q=>q.classList.remove("on"));$("#loop").checked?run():stop()},ms))};
- run()}
+  st.timers.push(setTimeout(()=>{st.chips.forEach(q=>q.classList.remove("on"));!sync&&$("#loop").checked?run(ctx.currentTime+.05):stop()},ms))};
+ run(start);
+ return true}
 
 (async()=>{try{
  meta=await(await fetch("/api/meta")).json();targets=meta.targets||targets;
