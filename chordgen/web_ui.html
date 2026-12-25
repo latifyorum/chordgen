@@ -172,6 +172,7 @@ Studio.init({
   },
   play:()=>$(".selected .preview")?.click(),
   download:()=>midi(cands[selected],selected),
+  stars:{name:"chordgen",items:()=>cands,rows:"#list .card",midi:midiFile,error:say},
   change:()=>{
     $("#roll").title=tr("Yeni seed ile üret, sabitlenenleri koru","Random seed, pinned progressions stay");
     $("#seed").title=tr("Aynı seed aynı dizileri üretir","Same seed, same progressions");
@@ -203,10 +204,15 @@ function card(c,i){
  bm.onclick=()=>midi(c,i);br.onclick=()=>send("riffgen",c);bb.onclick=()=>send("bassgen",c);
  row.append(bp,bs,bc,bm,br,bb);a.append(top,chips,row);return a}
 
+async function midiFile(c,i){
+ const response=await post("/api/midi",{text:c.text,tonic:c.tonic,mode:c.mode,bpm:+$("#bpm").value,voicing:$("#voicing").value,rhythm:$("#rhythm").value});
+ const name="chords_"+String(i+1).padStart(2,"0")+"_"+c.text.replace(/[^A-Za-z0-9#]+/g,"-")+".mid";
+ return [name,await response.blob()];
+}
 async function midi(c,i){
- try{const u=URL.createObjectURL(await(await post("/api/midi",{text:c.text,tonic:c.tonic,mode:c.mode,bpm:+$("#bpm").value,voicing:$("#voicing").value,rhythm:$("#rhythm").value})).blob()),a=el("a");
-  a.href=u;a.download="chords_"+String(i+1).padStart(2,"0")+"_"+c.text.replace(/[^A-Za-z0-9#]+/g,"-")+".mid";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)
- }catch(e){say(e.message)}}
+ try{const [name,blob]=await midiFile(c,i);Studio.save(blob,name)}
+ catch(e){say(e.message)}
+}
 
 let pianoRequest = 0;
 function stop(){pianoRequest++;if(!pl)return;pl.timers.forEach(clearTimeout);pl.nodes.forEach(o=>{try{o.stop()}catch(_){}});

@@ -6,7 +6,7 @@ import json
 import os
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from musiccore.studio import serve_asset
+from musiccore.studio import serve_asset, serve_midi_archive
 
 from musiccore.chords import parse_chords
 from musiccore.pitch import Key
@@ -122,6 +122,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(404, {"error": "not found"})
 
     def do_POST(self):
+        if serve_midi_archive(self):
+            return
         if self.path not in ("/api/generate", "/api/midi", "/api/voice"):
             return self._json(404, {"error": "not found"})
         try:
