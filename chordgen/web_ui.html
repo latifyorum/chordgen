@@ -6,6 +6,7 @@
 <title>ChordGen</title>
 <link rel="stylesheet" href="/studio.css">
 <script src="/studio.js"></script>
+<script src="/piano.js"></script>
 <style>
 #info,.row,.top,.t,.chips {display:flex;align-items:center;gap:9px}
 #info,.row {flex-wrap:wrap}
@@ -92,7 +93,7 @@
 </div>
 <footer class="transport"><div class="downloads"><button id="dl" class="dl" data-icon="down" disabled><span data-en="Download MIDI">MIDI indir</span></button></div></footer>
 <script>
-const $=s=>document.querySelector(s),hz=m=>440*2**((m-69)/12);
+const $=s=>document.querySelector(s);
 let cands=[],pins=[],locks={},pl=null,ctx=null,targets={riffgen:8766,bassgen:8765};
 const say=t=>{$("#msg").textContent=t||""},pinned=c=>pins.some(p=>p.text===c.text);
 const inWorkspace = window.parent !== window && location.hash === "#workspace";
@@ -207,24 +208,28 @@ async function midi(c,i){
   a.href=u;a.download="chords_"+String(i+1).padStart(2,"0")+"_"+c.text.replace(/[^A-Za-z0-9#]+/g,"-")+".mid";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)
  }catch(e){say(e.message)}}
 
-function stop(){if(!pl)return;pl.timers.forEach(clearTimeout);pl.nodes.forEach(o=>{try{o.stop()}catch(_){}});
+let pianoRequest = 0;
+function stop(){pianoRequest++;if(!pl)return;pl.timers.forEach(clearTimeout);pl.nodes.forEach(o=>{try{o.stop()}catch(_){}});
  pl.chips.forEach(k=>k.classList.remove("on"));pl.btn.textContent=tr("▶ Dinle","▶ Play");pl.master.disconnect();pl=null;Studio.playing()}
-function play(c,chipsEl,btn){
- stop();ctx=ctx||new AudioContext();ctx.resume();
+async function play(c,chipsEl,btn){
+ stop();ctx=ctx||new AudioContext();
+ const request = pianoRequest;
+ const pitches = c.chords.flatMap(ch => [ch.bass_note, ...ch.hits.flatMap(hit => hit[2])]);
+ let tone;
+ try { tone = await Samples.prepare(ctx, "piano", pitches); }
+ catch (_) { if (request === pianoRequest) say(Samples.error(tr(true, false))); return; }
+ if (request !== pianoRequest) return;
+ say("");
  const beat=60/(+$("#bpm").value||140),master=ctx.createGain();master.gain.value=.22;master.connect(ctx.destination);
  Studio.playing(c.chords.reduce((t,x)=>t+x.bars*4*beat,0));
  const st=pl={c,btn,master,timers:[],nodes:[],chips:[...chipsEl.querySelectorAll(".chip")]};btn.textContent=tr("■ Durdur","■ Stop");
  const run=()=>{let t=ctx.currentTime+.05,ms=0;
   c.chords.forEach((x,k)=>{const dur=x.bars*4*beat;
-   x.hits.forEach(h=>h[2].forEach(m=>note(st,m,t+h[0]*beat,h[1]*beat,false,h[3])));note(st,x.bass_note,t,dur,true);
+   x.hits.forEach(h=>h[2].forEach(m=>st.nodes.push(tone(master,m,t+h[0]*beat,h[1]*beat,.35*h[3]/90,h[3]))));
+   st.nodes.push(tone(master,x.bass_note,t,dur,.55));
    st.timers.push(setTimeout(()=>st.chips.forEach((q,z)=>q.classList.toggle("on",z===k)),ms));t+=dur;ms+=dur*1e3});
   st.timers.push(setTimeout(()=>{st.chips.forEach(q=>q.classList.remove("on"));$("#loop").checked?run():stop()},ms))};
  run()}
-function note(st,m,t,dur,bass,vel){
- const o=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain(),v=(bass?.9:.35)*(vel||90)/90,rel=Math.min(.12,dur/2);
- o.type=bass?"triangle":"sawtooth";o.frequency.value=hz(m);f.type="lowpass";f.frequency.value=bass?500:1600;
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.setValueAtTime(v,t+dur-rel);g.gain.linearRampToValueAtTime(0,t+dur-.01);
- o.connect(f);f.connect(g);g.connect(st.master);o.start(t);o.stop(t+dur);st.nodes.push(o)}
 
 (async()=>{try{
  meta=await(await fetch("/api/meta")).json();targets=meta.targets||targets;
