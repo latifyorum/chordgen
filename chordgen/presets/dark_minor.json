@@ -1,0 +1,16 @@
+{
+  "description": "Dark minor loops: natural-minor staples plus a Phrygian bII and a harmonic-minor V.",
+  "mode": "minor",
+  "bars": 4,
+  "templates": [
+    { "chords": ["i", "VI", "III", "VII"], "weight": 3 },
+    { "chords": ["i", "VII", "VI", "VII"], "weight": 2 },
+    { "chords": ["i", "iv", "VII", "III"], "weight": 2 },
+    { "chords": ["i", "bII", "i", "VII"], "weight": 2 },
+    { "chords": ["i", "III", "VII", "VI"], "weight": 2 },
+    { "chords": ["i", "VI", "VII", "i"], "weight": 1 },
+    { "chords": ["i", "VI", "iv", "V"], "weight": 1 },
+    { "chords": ["i:2", "VI", "VII"], "weight": 1 }
+  ],
+  "mutations": { "seventh": 0.3, "add9": 0.1, "borrow": 0.15, "borrow_pool": ["bII", "V", "IV"] }
+}

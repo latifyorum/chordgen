@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>chordgen</title>
+<style>
+:root{--bg:#14161a;--panel:#1d2027;--line:#2c313b;--ink:#ece8df;--dim:#8d93a0;--amber:#f2b84b;--on:#17130a;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--mono:ui-monospace,"Cascadia Mono",Consolas,monospace;--sans:system-ui,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 var(--sans)}
+header{display:flex;flex-wrap:wrap;gap:1rem 1.2rem;align-items:end;padding:1.2rem 1.5rem;border-bottom:1px solid var(--line);background:var(--panel)}
+h1{margin:0 1rem 0 0;font:italic 600 1.8rem var(--serif)}h1 span{color:var(--amber)}
+label{display:grid;gap:.25rem;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+select,input{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.45rem .55rem;font:inherit;font-size:.95rem;min-width:0}
+input[type=number]{width:5.4rem}input[type=checkbox]{width:1rem;height:1rem;accent-color:var(--amber)}
+.chk{grid-auto-flow:column;align-items:center;gap:.4rem;padding-bottom:.55rem}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:6px;padding:.45rem .8rem}
+button:hover{border-color:var(--amber)}button.go{background:var(--amber);border-color:var(--amber);color:var(--on);font-weight:600}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+#info{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:.8rem 1.5rem;color:var(--dim);font-size:.9rem;min-height:2.6rem}#msg{color:#ff9a88}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:1rem;padding:0 1.5rem 2rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.9rem;display:grid;gap:.7rem;align-content:start}.card.pin{border-color:var(--amber)}
+.top{display:flex;gap:.7rem;align-items:baseline;min-width:0}.n{font:600 .8rem var(--mono);color:var(--amber)}.rn{font:.78rem var(--mono);color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t{margin-left:auto;flex:none;display:flex;gap:.45rem;align-items:center;font:600 .75rem var(--mono);color:var(--amber)}.meter{width:3rem;height:5px;background:var(--line);border-radius:3px;overflow:hidden}.meter i{display:block;height:100%;background:var(--amber)}.chip s{display:block;text-decoration:none;font:.62rem var(--mono);color:var(--dim);letter-spacing:.04em}.chip.on s{color:var(--on)}
+.chips{display:flex;gap:4px}.grid{display:grid;gap:4px}.chip{flex:1 1 0;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.55rem .3rem;text-align:center;cursor:pointer;color:var(--ink);font:inherit;transition:background .08s}
+.chip b{display:block;font:italic 600 1.3rem var(--serif);overflow:hidden;text-overflow:ellipsis}.chip i{font:normal .68rem var(--mono);color:var(--dim)}
+.chip.on{background:var(--amber);border-color:var(--amber);color:var(--on)}.chip.on i{color:var(--on)}.chip.lock{border-color:var(--amber)}
+.row{display:flex;gap:.4rem;flex-wrap:wrap}.row button{padding:.3rem .65rem;font-size:.85rem}
+</style></head><body>
+<header>
+<h1>chord<span>gen</span></h1>
+<label>Key<select id="key"></select></label>
+<label>Preset<select id="preset"></select></label>
+<label>New<input id="n" type="number" min="1" max="24" value="8" title="How many new progressions"></label>
+<label>BPM<input id="bpm" type="number" min="20" max="400" value="140"></label>
+<label>Seed<input id="seed" type="number" min="0" value="42" title="Same seed, same progressions"></label>
+<label>Voicing<select id="voicing"><option value="smooth">Smooth</option><option value="root">Root position</option></select></label>
+<label>Rhythm<select id="rhythm"><option value="sustain">Sustain</option><option value="quarters">Quarters</option><option value="eighths">Eighths</option><option value="offbeat">Offbeat</option><option value="tresillo">Tresillo (trap)</option><option value="arp_up">Arp up</option><option value="arp_updown">Arp up-down</option><option value="arp_16th">Arp 16th</option></select></label>
+<label>Sort<select id="sort"><option value="">As generated</option><option value="asc">Calm first</option><option value="desc">Tense first</option></select></label>
+<button class="go" id="gen">Generate</button><button id="roll" title="Random seed, pinned progressions stay">Roll</button>
+<label class="chk"><input id="loop" type="checkbox" checked>Loop</label>
+</header>
+<div id="info"><span id="desc"></span><span><span id="lk"></span> <button id="unlock" hidden>Clear locks</button></span><span id="msg" role="status"></span></div>
+<main id="list"></main>
+<script>
+const $=s=>document.querySelector(s),hz=m=>440*2**((m-69)/12);
+let cands=[],pins=[],locks={},pl=null,ctx=null,targets={riffgen:8766,bassgen:8765};
+const say=t=>{$("#msg").textContent=t||""},pinned=c=>pins.some(p=>p.text===c.text);
+const inWorkspace = window.parent !== window && location.hash === "#workspace";
+function send(tool, candidate) {
+ const input = $("#bpm");
+ if (!input.reportValidity()) return;
+ const bpm = Number(input.value) || 140;
+ if (inWorkspace) {
+  window.parent.postMessage({type: "musiccore:transfer", tool, chords: candidate.text, bpm}, location.origin);
+  return;
+ }
+ const port = targets[tool], base = "http://127.0.0.1:" + port + "/";
+ const fragment = new URLSearchParams({chords: candidate.text, bpm});
+ window.open(base + "#" + fragment, tool);
+ fetch(base, {mode: "no-cors"}).catch(() => say(tool + " does not answer on port " + port));
+}
+function el(t,cls,txt){const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+async function post(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+ if(!r.ok){let m;try{m=(await r.json()).error}catch(_){}throw new Error(m||r.statusText)}return r}
+
+async function gen(){
+ stop();say("");const n=+$("#n").value;
+ try{const d=await(await post("/api/generate",{key:$("#key").value,preset:$("#preset").value,n,seed:+$("#seed").value,bpm:+$("#bpm").value,voicing:$("#voicing").value,rhythm:$("#rhythm").value,locked:locks,exclude:pins.map(p=>p.text)})).json();
+  cands=pins.concat(d.candidates);sortc();render();
+  if(d.candidates.length<n)say("This preset only has "+d.candidates.length+" more different progressions.")
+ }catch(e){say(e.message)}}
+
+function render(){$("#list").replaceChildren(...cands.map(card))}
+function sortc(){const m=$("#sort").value,k=cands.filter(c=>!pinned(c)),p=cands.filter(pinned);
+ k.sort((a,b)=>m==="asc"?a.tension-b.tension:m==="desc"?b.tension-a.tension:a.index-b.index);cands=p.concat(k)}
+function hint(){const e=Object.entries(locks).sort((a,b)=>a[0]-b[0]);
+ $("#lk").textContent=e.length?"Locked: "+e.map(([s,r])=>"bar "+(+s+1)+" "+r).join(" · ")+" — press Generate":"";$("#unlock").hidden=!e.length}
+function card(c,i){
+ const a=el("article","card"+(pinned(c)?" pin":"")),top=el("div","top"),chips=el("div","grid"),row=el("div","row");
+ top.append(el("span","n",String(i+1).padStart(2,"0")),el("span","rn",c.chords.map(x=>x.roman).join(" ")));
+ const tb=el("span","t","T "+c.tension.toFixed(1)),mt=el("span","meter"),mi=el("i");mi.style.width=c.tension*10+"%";mt.append(mi);tb.append(mt);tb.title="Tension, 0 (calm) to 10 (tense)";top.append(tb);
+ let pos=0,r=null;
+ c.chords.forEach(x=>{const s=pos,on=locks[s]===x.roman,k=el("button","chip"+(on?" lock":""));pos+=x.bars;if(!r||(s%4===0&&s>0)){r=el("div","chips");chips.append(r)}k.style.flexGrow=x.bars;
+  k.title=on?"Unlock this chord":"Lock this chord, then Generate";k.setAttribute("aria-pressed",on);
+  k.append(el("b",null,x.symbol),el("i",null,(on?"🔒 ":"")+x.roman),el("s",null,x.function));
+  k.onclick=()=>{stop();if(on)delete locks[s];else locks[s]=x.roman;render();hint()};r.append(k)});
+ const bp=el("button",null,"▶ Play"),bs=el("button",null,pinned(c)?"★ Pinned":"☆ Pin"),bc=el("button",null,"Copy"),bm=el("button",null,"MIDI"),br=el("button",null,"→ riffgen"),bb=el("button",null,"→ bassgen");
+ bp.onclick=()=>pl&&pl.c===c?stop():play(c,chips,bp);
+ bs.onclick=()=>{stop();pins=pinned(c)?pins.filter(p=>p.text!==c.text):pins.concat(c);render()};
+ bc.onclick=async()=>{try{await navigator.clipboard.writeText(c.text);bc.textContent="Copied"}catch(_){say("Copy failed in this browser")}setTimeout(()=>{bc.textContent="Copy"},1200)};
+ bm.onclick=()=>midi(c,i);br.onclick=()=>send("riffgen",c);bb.onclick=()=>send("bassgen",c);
+ row.append(bp,bs,bc,bm,br,bb);a.append(top,chips,row);return a}
+
+async function midi(c,i){
+ try{const u=URL.createObjectURL(await(await post("/api/midi",{text:c.text,tonic:c.tonic,mode:c.mode,bpm:+$("#bpm").value,voicing:$("#voicing").value,rhythm:$("#rhythm").value})).blob()),a=el("a");
+  a.href=u;a.download="chords_"+String(i+1).padStart(2,"0")+"_"+c.text.replace(/[^A-Za-z0-9#]+/g,"-")+".mid";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)
+ }catch(e){say(e.message)}}
+
+function stop(){if(!pl)return;pl.timers.forEach(clearTimeout);pl.nodes.forEach(o=>{try{o.stop()}catch(_){}});
+ pl.chips.forEach(k=>k.classList.remove("on"));pl.btn.textContent="▶ Play";pl.master.disconnect();pl=null}
+function play(c,chipsEl,btn){
+ stop();ctx=ctx||new AudioContext();ctx.resume();
+ const beat=60/(+$("#bpm").value||140),master=ctx.createGain();master.gain.value=.22;master.connect(ctx.destination);
+ const st=pl={c,btn,master,timers:[],nodes:[],chips:[...chipsEl.querySelectorAll(".chip")]};btn.textContent="■ Stop";
+ const run=()=>{let t=ctx.currentTime+.05,ms=0;
+  c.chords.forEach((x,k)=>{const dur=x.bars*4*beat;
+   x.hits.forEach(h=>h[2].forEach(m=>note(st,m,t+h[0]*beat,h[1]*beat,false,h[3])));note(st,x.bass_note,t,dur,true);
+   st.timers.push(setTimeout(()=>st.chips.forEach((q,z)=>q.classList.toggle("on",z===k)),ms));t+=dur;ms+=dur*1e3});
+  st.timers.push(setTimeout(()=>{st.chips.forEach(q=>q.classList.remove("on"));$("#loop").checked?run():stop()},ms))};
+ run()}
+function note(st,m,t,dur,bass,vel){
+ const o=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain(),v=(bass?.9:.35)*(vel||90)/90,rel=Math.min(.12,dur/2);
+ o.type=bass?"triangle":"sawtooth";o.frequency.value=hz(m);f.type="lowpass";f.frequency.value=bass?500:1600;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.setValueAtTime(v,t+dur-rel);g.gain.linearRampToValueAtTime(0,t+dur-.01);
+ o.connect(f);f.connect(g);g.connect(st.master);o.start(t);o.stop(t+dur);st.nodes.push(o)}
+
+(async()=>{try{
+ const meta=await(await fetch("/api/meta")).json();targets=meta.targets||targets;
+ meta.keys.forEach(k=>$("#key").add(new Option(k,k)));$("#key").value="A";
+ meta.presets.forEach(p=>$("#preset").add(new Option(p.name+" ("+p.mode.replace("_"," ")+", "+p.bars+" bars)",p.name)));$("#preset").value="dark_minor";
+ const desc=()=>{$("#desc").textContent=(meta.presets.find(p=>p.name===$("#preset").value)||{}).description||""};
+ $("#preset").onchange=()=>{desc();pins=[];locks={};hint();gen()};$("#key").onchange=()=>{pins=[];gen()};
+ const revoice=async()=>{stop();say("");try{const d=await(await post("/api/voice",{texts:cands.map(c=>c.text),voicing:$("#voicing").value,rhythm:$("#rhythm").value})).json();
+  cands.forEach((c,i)=>c.chords.forEach((x,k)=>{x.notes=d.voicings[i][k];x.hits=d.hits[i][k]}))}catch(e){say(e.message)}};
+ $("#voicing").onchange=revoice;$("#rhythm").onchange=revoice;
+ $("#unlock").onclick=()=>{stop();locks={};render();hint()};
+ $("#sort").onchange=()=>{stop();sortc();render()};
+ $("#gen").onclick=gen;$("#roll").onclick=()=>{$("#seed").value=Math.floor(Math.random()*1e6);gen()};
+ desc();if(!inWorkspace)gen()}catch(e){say(e.message)}})();
+</script></body></html>

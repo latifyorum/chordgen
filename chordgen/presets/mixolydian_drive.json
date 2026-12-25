@@ -1,0 +1,78 @@
+{
+  "description": "Mixolydian: a major tonic with a flat 7th chord (A - G - D), the classic rock drive.",
+  "mode": "mixolydian",
+  "bars": 4,
+  "templates": [
+    {
+      "chords": [
+        "I",
+        "VII",
+        "IV",
+        "I"
+      ],
+      "weight": 3
+    },
+    {
+      "chords": [
+        "I",
+        "IV",
+        "VII",
+        "IV"
+      ],
+      "weight": 2
+    },
+    {
+      "chords": [
+        "I",
+        "IV",
+        "I",
+        "VII"
+      ],
+      "weight": 2
+    },
+    {
+      "chords": [
+        "I",
+        "VII",
+        "vi",
+        "IV"
+      ],
+      "weight": 1
+    },
+    {
+      "chords": [
+        "I",
+        "v",
+        "IV",
+        "I"
+      ],
+      "weight": 1
+    },
+    {
+      "chords": [
+        "I",
+        "ii",
+        "IV",
+        "VII"
+      ],
+      "weight": 1
+    },
+    {
+      "chords": [
+        "I:2",
+        "VII",
+        "IV"
+      ],
+      "weight": 1
+    }
+  ],
+  "mutations": {
+    "seventh": 0.3,
+    "add9": 0.15,
+    "borrow": 0.1,
+    "borrow_pool": [
+      "iv",
+      "bVI"
+    ]
+  }
+}

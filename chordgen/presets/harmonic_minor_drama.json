@@ -1,0 +1,78 @@
+{
+  "description": "Harmonic minor: a real major V and a leading-tone vii, for cinematic and dramatic minor loops.",
+  "mode": "harmonic_minor",
+  "bars": 4,
+  "templates": [
+    {
+      "chords": [
+        "i",
+        "iv",
+        "V",
+        "i"
+      ],
+      "weight": 3
+    },
+    {
+      "chords": [
+        "i",
+        "VI",
+        "iv",
+        "V"
+      ],
+      "weight": 3
+    },
+    {
+      "chords": [
+        "i",
+        "iv",
+        "VI",
+        "V"
+      ],
+      "weight": 2
+    },
+    {
+      "chords": [
+        "i",
+        "ii\u00b0",
+        "V",
+        "i"
+      ],
+      "weight": 2
+    },
+    {
+      "chords": [
+        "i",
+        "VI",
+        "vii\u00b0",
+        "i"
+      ],
+      "weight": 2
+    },
+    {
+      "chords": [
+        "i:2",
+        "VI",
+        "V"
+      ],
+      "weight": 1
+    },
+    {
+      "chords": [
+        "i",
+        "III+",
+        "VI",
+        "V"
+      ],
+      "weight": 1
+    }
+  ],
+  "mutations": {
+    "seventh": 0.35,
+    "add9": 0.05,
+    "borrow": 0.1,
+    "borrow_pool": [
+      "bII",
+      "IV"
+    ]
+  }
+}

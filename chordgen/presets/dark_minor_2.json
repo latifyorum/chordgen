@@ -1,0 +1,86 @@
+{
+  "description": "Two-bar dark loops: two-chord vamps, pushes (the next chord anticipated on the last half bar) and a one-chord drone.",
+  "mode": "minor",
+  "bars": 2,
+  "templates": [
+    {
+      "chords": [
+        "i",
+        "bII"
+      ],
+      "weight": 3
+    },
+    {
+      "chords": [
+        "i",
+        "VII"
+      ],
+      "weight": 3
+    },
+    {
+      "chords": [
+        "i",
+        "VI"
+      ],
+      "weight": 2
+    },
+    {
+      "chords": [
+        "i",
+        "iv"
+      ],
+      "weight": 2
+    },
+    {
+      "chords": [
+        "i",
+        "v"
+      ],
+      "weight": 1
+    },
+    {
+      "chords": [
+        "i",
+        "III"
+      ],
+      "weight": 1
+    },
+    {
+      "chords": [
+        "i:1.5",
+        "VII:0.5"
+      ],
+      "weight": 2
+    },
+    {
+      "chords": [
+        "i:1.5",
+        "bII:0.5"
+      ],
+      "weight": 2
+    },
+    {
+      "chords": [
+        "i:1.5",
+        "iv:0.5"
+      ],
+      "weight": 1
+    },
+    {
+      "chords": [
+        "i:2"
+      ],
+      "weight": 1
+    }
+  ],
+  "mutations": {
+    "seventh": 0.35,
+    "add9": 0.15,
+    "borrow": 0.2,
+    "borrow_pool": [
+      "bII",
+      "V",
+      "IV"
+    ]
+  }
+}

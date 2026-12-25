@@ -1,0 +1,131 @@
+{
+  "description": "Eight bars in two parts: a dark four-bar phrase (A) answered by a four-bar B that leans back into the tonic.",
+  "mode": "minor",
+  "bars": 8,
+  "form": [
+    "A",
+    "B"
+  ],
+  "sections": {
+    "A": [
+      {
+        "chords": [
+          "i",
+          "VI",
+          "III",
+          "VII"
+        ],
+        "weight": 3
+      },
+      {
+        "chords": [
+          "i",
+          "VII",
+          "VI",
+          "VII"
+        ],
+        "weight": 2
+      },
+      {
+        "chords": [
+          "i",
+          "bII",
+          "i",
+          "VII"
+        ],
+        "weight": 2
+      },
+      {
+        "chords": [
+          "i",
+          "iv",
+          "VII",
+          "III"
+        ],
+        "weight": 2
+      },
+      {
+        "chords": [
+          "i",
+          "III",
+          "VII",
+          "VI"
+        ],
+        "weight": 2
+      },
+      {
+        "chords": [
+          "i:2",
+          "VI",
+          "VII"
+        ],
+        "weight": 1
+      }
+    ],
+    "B": [
+      {
+        "chords": [
+          "iv",
+          "VII",
+          "III",
+          "V"
+        ],
+        "weight": 3
+      },
+      {
+        "chords": [
+          "VI",
+          "VII",
+          "i",
+          "V"
+        ],
+        "weight": 2
+      },
+      {
+        "chords": [
+          "iv",
+          "iv",
+          "bII",
+          "V"
+        ],
+        "weight": 1
+      },
+      {
+        "chords": [
+          "VI",
+          "III",
+          "iv",
+          "V"
+        ],
+        "weight": 2
+      },
+      {
+        "chords": [
+          "bII",
+          "VII",
+          "VI",
+          "V"
+        ],
+        "weight": 2
+      },
+      {
+        "chords": [
+          "iv:2",
+          "VII",
+          "V"
+        ],
+        "weight": 1
+      }
+    ]
+  },
+  "mutations": {
+    "seventh": 0.3,
+    "add9": 0.1,
+    "borrow": 0.12,
+    "borrow_pool": [
+      "bII",
+      "V",
+      "IV"
+    ]
+  }
+}

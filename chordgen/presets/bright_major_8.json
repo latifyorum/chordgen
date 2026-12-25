@@ -1,0 +1,104 @@
+{
+  "description": "Eight-bar major progressions: a familiar four-bar phrase (A) and a B that lifts to the subdominant and returns.",
+  "mode": "major",
+  "bars": 8,
+  "form": [
+    "A",
+    "B"
+  ],
+  "sections": {
+    "A": [
+      {
+        "chords": [
+          "I",
+          "V",
+          "vi",
+          "IV"
+        ],
+        "weight": 3
+      },
+      {
+        "chords": [
+          "I",
+          "vi",
+          "IV",
+          "V"
+        ],
+        "weight": 2
+      },
+      {
+        "chords": [
+          "vi",
+          "IV",
+          "I",
+          "V"
+        ],
+        "weight": 2
+      },
+      {
+        "chords": [
+          "I",
+          "iii",
+          "IV",
+          "V"
+        ],
+        "weight": 1
+      }
+    ],
+    "B": [
+      {
+        "chords": [
+          "vi",
+          "IV",
+          "V:2"
+        ],
+        "weight": 2
+      },
+      {
+        "chords": [
+          "IV",
+          "V",
+          "vi",
+          "V"
+        ],
+        "weight": 2
+      },
+      {
+        "chords": [
+          "ii",
+          "V",
+          "I",
+          "IV"
+        ],
+        "weight": 2
+      },
+      {
+        "chords": [
+          "IV",
+          "iv",
+          "I",
+          "V"
+        ],
+        "weight": 1
+      },
+      {
+        "chords": [
+          "vi",
+          "ii",
+          "V:2"
+        ],
+        "weight": 1
+      }
+    ]
+  },
+  "mutations": {
+    "seventh": 0.3,
+    "add9": 0.15,
+    "borrow": 0.1,
+    "borrow_pool": [
+      "bVII",
+      "iv",
+      "bVI"
+    ]
+  }
+}

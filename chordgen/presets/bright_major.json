@@ -1,0 +1,14 @@
+{
+  "description": "Major-key progressions with optional sevenths, add9 and borrowed chords.",
+  "mode": "major",
+  "bars": 4,
+  "templates": [
+    { "chords": ["I", "V", "vi", "IV"], "weight": 3 },
+    { "chords": ["I", "vi", "IV", "V"], "weight": 2 },
+    { "chords": ["vi", "IV", "I", "V"], "weight": 2 },
+    { "chords": ["I", "IV", "vi", "V"], "weight": 1 },
+    { "chords": ["I", "iii", "IV", "V"], "weight": 1 },
+    { "chords": ["I:2", "IV", "V"], "weight": 1 }
+  ],
+  "mutations": { "seventh": 0.3, "add9": 0.15, "borrow": 0.1, "borrow_pool": ["bVII", "iv", "bVI"] }
+}

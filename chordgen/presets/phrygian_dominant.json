@@ -1,0 +1,78 @@
+{
+  "description": "Phrygian dominant: a MAJOR tonic with a flat 2nd (E - F), the Spanish / Middle-Eastern sound.",
+  "mode": "phrygian_dominant",
+  "bars": 4,
+  "templates": [
+    {
+      "chords": [
+        "I",
+        "II",
+        "I",
+        "II"
+      ],
+      "weight": 3
+    },
+    {
+      "chords": [
+        "I",
+        "II",
+        "iv",
+        "I"
+      ],
+      "weight": 2
+    },
+    {
+      "chords": [
+        "I",
+        "iv",
+        "II",
+        "I"
+      ],
+      "weight": 2
+    },
+    {
+      "chords": [
+        "I",
+        "VI",
+        "II",
+        "I"
+      ],
+      "weight": 2
+    },
+    {
+      "chords": [
+        "I:2",
+        "II",
+        "vii"
+      ],
+      "weight": 1
+    },
+    {
+      "chords": [
+        "I",
+        "vii",
+        "VI",
+        "II"
+      ],
+      "weight": 1
+    },
+    {
+      "chords": [
+        "I",
+        "II",
+        "vii",
+        "VI"
+      ],
+      "weight": 1
+    }
+  ],
+  "mutations": {
+    "seventh": 0.35,
+    "add9": 0.05,
+    "borrow": 0.1,
+    "borrow_pool": [
+      "V",
+      "VII"
+    ]
+  }
+}

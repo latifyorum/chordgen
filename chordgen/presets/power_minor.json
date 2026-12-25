@@ -1,0 +1,14 @@
+{
+  "description": "Power-chord (5th) riff foundations in minor, for rock and metal.",
+  "mode": "minor",
+  "bars": 4,
+  "templates": [
+    { "chords": ["i5", "VI5", "VII5", "i5"], "weight": 2 },
+    { "chords": ["i5", "VII5", "VI5", "VII5"], "weight": 2 },
+    { "chords": ["i5", "III5", "VII5", "VI5"], "weight": 2 },
+    { "chords": ["i5", "iv5", "VII5", "III5"], "weight": 1 },
+    { "chords": ["i5", "bII5", "i5", "VII5"], "weight": 1 },
+    { "chords": ["i5:2", "VI5", "VII5"], "weight": 1 }
+  ],
+  "mutations": { "borrow": 0.1, "borrow_pool": ["bII5", "V5"] }
+}

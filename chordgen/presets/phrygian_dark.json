@@ -1,0 +1,88 @@
+{
+  "description": "Phrygian loops built on the flat 2nd (Am - Bb): the darkest of the minor modes.",
+  "mode": "phrygian",
+  "bars": 4,
+  "templates": [
+    {
+      "chords": [
+        "i",
+        "II",
+        "i",
+        "II"
+      ],
+      "weight": 3
+    },
+    {
+      "chords": [
+        "i",
+        "II",
+        "III",
+        "II"
+      ],
+      "weight": 1
+    },
+    {
+      "chords": [
+        "i",
+        "II",
+        "i",
+        "vii"
+      ],
+      "weight": 2
+    },
+    {
+      "chords": [
+        "i",
+        "II",
+        "VI",
+        "vii"
+      ],
+      "weight": 2
+    },
+    {
+      "chords": [
+        "i",
+        "iv",
+        "II",
+        "i"
+      ],
+      "weight": 2
+    },
+    {
+      "chords": [
+        "i",
+        "VI",
+        "II",
+        "i"
+      ],
+      "weight": 2
+    },
+    {
+      "chords": [
+        "i:2",
+        "II",
+        "vii"
+      ],
+      "weight": 1
+    },
+    {
+      "chords": [
+        "i",
+        "vii",
+        "VI",
+        "II"
+      ],
+      "weight": 1
+    }
+  ],
+  "mutations": {
+    "seventh": 0.3,
+    "add9": 0.1,
+    "borrow": 0.15,
+    "borrow_pool": [
+      "V",
+      "VII",
+      "IV"
+    ]
+  }
+}

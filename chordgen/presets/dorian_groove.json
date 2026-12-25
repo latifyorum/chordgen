@@ -1,0 +1,79 @@
+{
+  "description": "Dorian vamps: the raised 6th makes IV a major chord over a minor tonic (Am - D). Funk, soul and trap-soul territory.",
+  "mode": "dorian",
+  "bars": 4,
+  "templates": [
+    {
+      "chords": [
+        "i",
+        "IV",
+        "i",
+        "IV"
+      ],
+      "weight": 3
+    },
+    {
+      "chords": [
+        "i",
+        "IV",
+        "VII",
+        "IV"
+      ],
+      "weight": 2
+    },
+    {
+      "chords": [
+        "i",
+        "VII",
+        "IV",
+        "i"
+      ],
+      "weight": 2
+    },
+    {
+      "chords": [
+        "i",
+        "ii",
+        "IV",
+        "i"
+      ],
+      "weight": 1
+    },
+    {
+      "chords": [
+        "i",
+        "IV",
+        "v",
+        "IV"
+      ],
+      "weight": 1
+    },
+    {
+      "chords": [
+        "i:2",
+        "IV",
+        "VII"
+      ],
+      "weight": 1
+    },
+    {
+      "chords": [
+        "i",
+        "III",
+        "IV",
+        "VII"
+      ],
+      "weight": 1
+    }
+  ],
+  "mutations": {
+    "seventh": 0.4,
+    "add9": 0.15,
+    "borrow": 0.1,
+    "borrow_pool": [
+      "bII",
+      "V",
+      "bVI"
+    ]
+  }
+}

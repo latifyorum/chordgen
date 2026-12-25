@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Musiccore</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    height: 100vh;
+    height: 100dvh;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    background: #16151b;
+    color: #f3edf8;
+    font: 15px system-ui, sans-serif;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .6rem 1.4rem;
+    padding: .65rem clamp(.7rem, 3vw, 1.5rem);
+    border-bottom: 1px solid #42394d;
+  }
+  h1 { margin: 0; font-size: 1.12rem; }
+  nav { display: flex; flex-wrap: wrap; gap: .35rem; }
+  button {
+    min-height: 2.5rem;
+    padding: .45rem .8rem;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: .4rem;
+    cursor: pointer;
+  }
+  button:hover { background: #2b2435; }
+  button[aria-pressed="true"] {
+    color: #ffe1a8;
+    background: #342b3c;
+    border-color: #695574;
+  }
+  button:focus-visible { outline: 2px solid #ffd187; outline-offset: 2px; }
+  #status { margin: 0; color: #ffd187; }
+  #status:empty { display: none; }
+  iframe { display: block; width: 100%; height: 100%; border: 0; }
+  iframe[hidden] { display: none; }
+</style>
+<body>
+  <header>
+    <h1>Musiccore</h1>
+    <nav aria-label="Uygulamalar">
+      <button type="button" data-tool="chordgen" aria-controls="chordgen" aria-pressed="true">ChordGen</button>
+      <button type="button" data-tool="riffgen" aria-controls="riffgen" aria-pressed="false" disabled>RiffGen</button>
+      <button type="button" data-tool="bassgen" aria-controls="bassgen" aria-pressed="false" disabled>BassGen</button>
+    </nav>
+    <p id="status" role="status"></p>
+  </header>
+  <main>
+    <iframe id="chordgen" title="ChordGen" src="/index.html#workspace"></iframe>
+    <iframe id="riffgen" title="RiffGen" hidden></iframe>
+    <iframe id="bassgen" title="BassGen" hidden></iframe>
+  </main>
+  <script>
+    const buttons = [...document.querySelectorAll("[data-tool]")];
+    const frames = Object.fromEntries(buttons.map(button => [
+      button.dataset.tool, document.getElementById(button.dataset.tool)
+    ]));
+    const status = document.getElementById("status");
+
+    function show(tool, transfer) {
+      for (const button of buttons) {
+        const selected = button.dataset.tool === tool;
+        button.setAttribute("aria-pressed", String(selected));
+        frames[button.dataset.tool].hidden = !selected;
+        if (selected && transfer) button.focus();
+      }
+    }
+
+    function openTool(tool, transfer) {
+      const frame = frames[tool];
+      const url = new URL(targets[tool]);
+      if (transfer) url.hash = new URLSearchParams({chords: transfer.chords, bpm: transfer.bpm});
+      if (!frame.hasAttribute("src") || transfer) frame.src = url.href;
+      show(tool, transfer);
+    }
+
+    const targets = {};
+    const ready = fetch("/api/meta").then(response => {
+      if (!response.ok) throw new Error("Uygulama adresleri alınamadı.");
+      return response.json();
+    }).then(meta => {
+      for (const tool of ["riffgen", "bassgen"]) {
+        const port = meta.targets?.[tool];
+        if (Number.isInteger(port) && port >= 1 && port <= 65535) {
+          targets[tool] = "http://127.0.0.1:" + port + "/";
+          buttons.find(button => button.dataset.tool === tool).disabled = false;
+        }
+      }
+    }).catch(() => { status.textContent = "Uygulama adresleri alınamadı. Sayfayı yenileyin."; });
+
+    for (const button of buttons) {
+      button.addEventListener("click", () => {
+        const tool = button.dataset.tool;
+        if (tool === "chordgen") show(tool);
+        else if (Object.hasOwn(targets, tool)) openTool(tool);
+      });
+    }
+
+    window.addEventListener("message", async event => {
+      if (event.origin !== location.origin || event.source !== frames.chordgen.contentWindow) return;
+      const data = event.data;
+      if (data?.type !== "musiccore:transfer" || !["riffgen", "bassgen"].includes(data.tool) ||
+          typeof data.chords !== "string" || !data.chords.trim() ||
+          !Number.isInteger(data.bpm) || data.bpm < 20 || data.bpm > 400) return;
+      await ready;
+      if (Object.hasOwn(targets, data.tool)) openTool(data.tool, data);
+    });
+  </script>
+</body>
+</html>
