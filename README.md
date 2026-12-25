@@ -23,6 +23,8 @@ Web UI: `chordgen-web` (or `python -m chordgen.web`) opens http://127.0.0.1:8767
 progression in the browser, pin the ones you like (they stay when you generate again or roll a new seed), lock single chords
 (click a chord, then Generate keeps it at that bar), copy the text or download the MIDI. It only listens on localhost.
 
+The preview uses Salamander Grand Piano. Press **Space** or **Play** to start or stop the selected progression. Hover over **ⓘ** or focus it with the keyboard for a setting explanation. To export several variations, mark each with **☆** in the transport and click **Starred MIDI** to download a ZIP of separate MIDI files. The **Pin** button keeps a progression available when generating again.
+
 ![ChordGen web UI](docs/screenshots/chordgen.png)
 
 Options: `--key` (tonic only, e.g. `A`, `F#`, `Bb`; major/minor comes from the preset), `--preset` (name or path to a `.json`),
@@ -36,6 +38,7 @@ Install all three applications in the same environment and run `musiccore-worksp
 See the [Musiccore setup instructions](https://github.com/latifyorum/musiccore#musiccore-workspace).
 There, **→ riffgen** and **→ bassgen** switch to the corresponding app and fill in its chord text and tempo.
 From standalone ChordGen, those buttons open or reuse a browser tab.
+In the workspace, select a variation in each app and check **Play together** next to **Play** to hear the three parts start together.
 When starting the apps individually on custom ports, pass `--riffgen-port` and `--bassgen-port` to `chordgen-web`.
 
 By hand:

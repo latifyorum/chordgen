@@ -16,7 +16,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Topic :: Multimedia :: Sound/Audio :: MIDI",
 ]
-dependencies = ["mido>=1.3", "musiccore @ git+https://github.com/latifyorum/musiccore.git@v0.1.1"]
+dependencies = ["mido>=1.3", "musiccore @ git+https://github.com/latifyorum/musiccore.git@c9a6e071eccf5928128bd3f06e15d8339c0d10fe"]
 
 [project.scripts]
 chordgen = "chordgen.cli:main"
