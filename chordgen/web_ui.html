@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/studio.css">
 <script src="/studio.js"></script>
 <script src="/piano.js"></script>
+<script src="/roll.js"></script>
 <style>
 #info,.row,.top,.t,.chips {display:flex;align-items:center;gap:9px}
 #info,.row {flex-wrap:wrap}
@@ -24,6 +25,8 @@
 .meter i {display:block;height:100%;background:var(--amber)}
 .chips,.grid {gap:6px}
 .grid {display:grid;min-width:0}
+.chord-roll canvas {height:230px}
+.card .roll-controls {margin-bottom:-10px}
 .card .chip {display:flex;flex-direction:column;gap:6px;justify-content:center;flex:1 1 0;min-width:0;
   min-height:105px;padding:10px 2px;background:var(--bg);border:1px solid var(--line);transition:background .08s}
 #list:not(.all) .chip {min-height:clamp(130px,23vh,250px)}
@@ -123,7 +126,8 @@ async function gen(){
  }catch(e){say(e.message)}}
 
 const {tr}=Studio;
-let selected=0,meta;
+let selected=0,meta,editors=[];
+const rolls=new WeakMap();
 const modes={minor:"minör",major:"majör",dorian:"Doryen",phrygian:"Frigyen",mixolydian:"Miksolidyen",harmonic_minor:"armonik minör",phrygian_dominant:"Frigyen dominant"};
 const functionsTR={tonic:"tonik",subdominant:"alt dominant",dominant:"dominant",color:"renk"};
 const descriptions={
@@ -155,6 +159,8 @@ function select(i){
 }
 function render(){
   selected=Math.min(selected,Math.max(0,cands.length-1));
+  editors.forEach(editor=>editor.dispose());
+  editors=[];
   $("#list").replaceChildren(...cands.map(card));
   $(".empty").hidden=!!cands.length;
   $("#compare").hidden=cands.length<2;
@@ -184,7 +190,7 @@ Studio.init({
   stop,
   together:sync=>{
     const card=$(".selected");
-    return card && play(cands[selected],card.querySelector(".grid"),card.querySelector(".preview"),sync);
+    return card && play(cands[selected],card.querySelector(".grid"),card.querySelector(".preview"),editors[selected],sync);
   },
   download:()=>midi(cands[selected],selected),
   stars:{name:"chordgen",items:()=>cands,rows:"#list .card",midi:midiFile,error:say},
@@ -199,6 +205,23 @@ function sortc(){const m=$("#sort").value,k=cands.filter(c=>!pinned(c)),p=cands.
  k.sort((a,b)=>m==="asc"?a.tension-b.tension:m==="desc"?b.tension-a.tension:a.index-b.index);cands=p.concat(k)}
 function hint(){const e=Object.entries(locks).sort((a,b)=>a[0]-b[0]);
  $("#lk").textContent=e.length?tr("Kilitli: ","Locked: ")+e.map(([s,r])=>tr("Ölçü ","Bar ")+(+s+1)+" "+r).join(" · ")+tr(" · Üret’e bas"," · Press Generate"):"";$("#unlock").hidden=!e.length}
+function chordRoll(c){
+ if(rolls.has(c))return rolls.get(c);
+ const notes=[],markers=[];
+ let start=0;
+ for(const chord of c.chords){
+  const length=chord.bars*16;
+  markers.push({start,label:chord.symbol});
+  for(const [offset,duration,pitches,velocity] of chord.hits){
+   for(const pitch of pitches)notes.push({pitch,start:start+offset*4,length:duration*4,velocity,channel:0});
+  }
+  notes.push({pitch:chord.bass_note,start,length,velocity:100,channel:1});
+  start+=length;
+ }
+ const roll={notes,markers,total:start,beat:4,grid:1,center:60};
+ rolls.set(c,roll);
+ return roll;
+}
 function card(c,i){
  const a=el("article","card"+(pinned(c)?" pin":"")),top=el("div","top"),chips=el("div","grid"),row=el("div","row");
  top.append(el("span","index",String(i+1).padStart(2,"0")),el("span","rn",c.chords.map(x=>x.roman).join(" ")));
@@ -213,16 +236,35 @@ function card(c,i){
  const bs=el("button",null,pinned(c)?tr("★ Sabit","★ Pinned"):tr("☆ Sabitle","☆ Pin"));
  const bc=el("button",null,tr("Kopyala","Copy")),bm=el("button","quick","MIDI");
  const br=el("button","send riff","→ RiffGen"),bb=el("button","send bass","→ BassGen");
- bp.onclick=()=>pl&&pl.c===c?stop():play(c,chips,bp);
+ const roll=el("div","chord-roll"),cv=el("canvas");
+ roll.append(cv);
+ a.append(top,chips,roll,row);
+ const editor=PianoRoll.attach(cv,{
+  color:note=>note.channel===1?"#4fd1c5":"#ffbd64",
+  makeNote:(pitch,start,length)=>({pitch,start,length,velocity:90,channel:0}),
+  change:state=>{state.edited=true;stop();select(i)}
+ });
+ editors.push(editor);
+ editor.draw(chordRoll(c));
+ bp.onclick=()=>pl&&pl.c===c?stop():play(c,chips,bp,editor);
  bs.onclick=()=>{stop();pins=pinned(c)?pins.filter(p=>p.text!==c.text):pins.concat(c);render()};
  bc.onclick=async()=>{try{await navigator.clipboard.writeText(c.text);bc.textContent=tr("Kopyalandı","Copied")}catch(_){say(tr("Kopyalanamadı","Copy failed in this browser"))}setTimeout(()=>{bc.textContent=tr("Kopyala","Copy")},1200)};
  bm.onclick=()=>midi(c,i);br.onclick=()=>send("riffgen",c);bb.onclick=()=>send("bassgen",c);
- row.append(bp,bs,bc,bm,br,bb);a.append(top,chips,row);return a}
+ row.append(bp,bs,bc,bm,br,bb);return a}
 
 async function midiFile(c,i){
+ const roll=chordRoll(c);
+ const tracks=new Map();
+ if(roll.edited){
+  for(const channel of [0,1]){
+   const notes=roll.notes.filter(note=>note.channel===channel).map(note=>({...note}));
+   tracks.set(channel+1,{beat:roll.beat,notes,velocity:note=>note.velocity});
+  }
+ }
  const response=await post("/api/midi",{text:c.text,tonic:c.tonic,mode:c.mode,bpm:+$("#bpm").value,voicing:$("#voicing").value,rhythm:$("#rhythm").value});
  const name="chords_"+String(i+1).padStart(2,"0")+"_"+c.text.replace(/[^A-Za-z0-9#]+/g,"-")+".mid";
- return [name,await response.blob()];
+ const blob=tracks.size ? PianoRoll.midi(new Uint8Array(await response.arrayBuffer()),tracks) : await response.blob();
+ return [name,blob];
 }
 async function midi(c,i){
  try{const [name,blob]=await midiFile(c,i);Studio.save(blob,name)}
@@ -230,30 +272,37 @@ async function midi(c,i){
 }
 
 let pianoRequest = 0;
-function stop(){pianoRequest++;if(!pl)return;pl.timers.forEach(clearTimeout);pl.nodes.forEach(o=>{try{o.stop()}catch(_){}});
+function stop(){pianoRequest++;if(!pl)return;cancelAnimationFrame(pl.raf);pl.editor.playhead(null);pl.timers.forEach(clearTimeout);pl.nodes.forEach(o=>{try{o.stop()}catch(_){}});
  pl.chips.forEach(k=>k.classList.remove("on"));pl.btn.textContent=tr("▶ Dinle","▶ Play");pl.master.disconnect();pl=null;Studio.playing()}
-async function play(c,chipsEl,btn,sync){
+async function play(c,chipsEl,btn,editor,sync){
  stop();ctx=ctx||new AudioContext();
  const request = pianoRequest;
- const pitches = c.chords.flatMap(ch => [ch.bass_note, ...ch.hits.flatMap(hit => hit[2])]);
+ const roll=chordRoll(c),pitches=roll.notes.map(note=>note.pitch);
  let tone;
  try { tone = await Samples.prepare(ctx, "piano", pitches); }
  catch (_) { if (request === pianoRequest) say(Samples.error(tr(true, false))); return; }
  if (request !== pianoRequest) return;
  say("");
  const beat=60/(+$("#bpm").value||140);
- const duration=c.chords.reduce((t,x)=>t+x.bars*4*beat,0);
+ const step=beat/roll.beat,duration=roll.total*step;
  const start=sync ? await sync(ctx,duration) : ctx.currentTime+.05;
  if(start===null||request!==pianoRequest)return;
  const master=ctx.createGain();master.gain.value=.22;master.connect(ctx.destination);
  Studio.playing(duration);
- const st=pl={c,btn,master,timers:[],nodes:[],chips:[...chipsEl.querySelectorAll(".chip")]};btn.textContent=tr("■ Durdur","■ Stop");
- const run=(t)=>{let ms=Math.max(0,(t-ctx.currentTime)*1000);
-  c.chords.forEach((x,k)=>{const dur=x.bars*4*beat;
-   x.hits.forEach(h=>h[2].forEach(m=>st.nodes.push(tone(master,m,t+h[0]*beat,h[1]*beat,.35*h[3]/90,h[3]))));
-   st.nodes.push(tone(master,x.bass_note,t,dur,.55));
-   st.timers.push(setTimeout(()=>st.chips.forEach((q,z)=>q.classList.toggle("on",z===k)),ms));t+=dur;ms+=dur*1e3});
-  st.timers.push(setTimeout(()=>{st.chips.forEach(q=>q.classList.remove("on"));!sync&&$("#loop").checked?run(ctx.currentTime+.05):stop()},ms))};
+ const st=pl={c,btn,master,editor,timers:[],nodes:[],raf:0,chips:[...chipsEl.querySelectorAll(".chip")]};btn.textContent=tr("■ Durdur","■ Stop");
+ let loopStart=start;
+ const tick=()=>{editor.playhead(Math.max(0,ctx.currentTime-loopStart)/step);st.raf=requestAnimationFrame(tick)};
+ const run=(t)=>{
+  loopStart=t;
+  st.timers=[];
+  st.nodes=roll.notes.map(n=>tone(master,n.pitch,t+n.start*step,n.length*step,n.channel===1 ? .55 : .35*n.velocity/90,n.channel===1 ? 75 : n.velocity));
+  const ms=Math.max(0,(t-ctx.currentTime)*1000);
+  roll.markers.forEach(({start},k)=>{
+   st.timers.push(setTimeout(()=>st.chips.forEach((q,z)=>q.classList.toggle("on",z===k)),ms+start*step*1000));
+  });
+  st.timers.push(setTimeout(()=>{st.chips.forEach(q=>q.classList.remove("on"));!sync&&$("#loop").checked?run(ctx.currentTime+.05):stop()},ms+duration*1000));
+ };
+ tick();
  run(start);
  return true}
 
@@ -262,8 +311,21 @@ async function play(c,chipsEl,btn,sync){
  meta.keys.forEach(k=>$("#key").add(new Option(k,k)));$("#key").value="A";
  meta.presets.forEach(p=>$("#preset").add(new Option(p.name.replaceAll("_"," ")+" · "+p.bars,p.name)));$("#preset").value="dark_minor";
  $("#preset").onchange=()=>{desc();pins=[];locks={};hint();gen()};$("#key").onchange=()=>{desc();pins=[];gen()};
- const revoice=async()=>{stop();say("");try{const d=await(await post("/api/voice",{texts:cands.map(c=>c.text),voicing:$("#voicing").value,rhythm:$("#rhythm").value})).json();
-  cands.forEach((c,i)=>c.chords.forEach((x,k)=>{x.notes=d.voicings[i][k];x.hits=d.hits[i][k]}))}catch(e){say(e.message)}};
+ let voiceRequest=0;
+ const revoice=async()=>{
+  stop();say("");
+  const request=++voiceRequest,batch=cands.slice();
+  try{
+   const d=await(await post("/api/voice",{texts:batch.map(c=>c.text),voicing:$("#voicing").value,rhythm:$("#rhythm").value})).json();
+   if(request!==voiceRequest)return;
+   batch.forEach((c,i)=>{
+    if(rolls.get(c)?.edited)return;
+    c.chords.forEach((x,k)=>{x.notes=d.voicings[i][k];x.hits=d.hits[i][k]});
+    rolls.delete(c);
+   });
+   stop();render();
+  }catch(e){if(request===voiceRequest)say(e.message)}
+ };
  $("#voicing").onchange=revoice;$("#rhythm").onchange=revoice;
  $("#unlock").onclick=()=>{stop();locks={};render();hint()};
  $("#sort").onchange=()=>{stop();sortc();render()};
