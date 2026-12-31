@@ -25,6 +25,8 @@ progression in the browser, pin the ones you like (they stay when you generate a
 
 The preview uses Salamander Grand Piano. Press **Space** or **Play** to start or stop the selected progression. Hover over **ⓘ** or focus it with the keyboard for a setting explanation. To export several variations, mark each with **☆** in the transport and click **Starred MIDI** to download a ZIP of separate MIDI files. The **Pin** button keeps a progression available when generating again.
 
+Each progression has an editable piano roll for its chord and bass notes. Click or tap an empty cell to add a note. Drag a note to change its pitch or timing. Right-click a note to remove it, or select it and press **Delete**. Playback and MIDI downloads include your edits.
+
 ![ChordGen web UI](docs/screenshots/chordgen.png)
 
 Options: `--key` (tonic only, e.g. `A`, `F#`, `Bb`; major/minor comes from the preset), `--preset` (name or path to a `.json`),
